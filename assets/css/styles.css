@@ -15,8 +15,12 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 
+/* scroll-padding keeps jumped-to sections clear of the sticky header,
+   and the minimap uses it as the line a section counts as reached */
 html {
   -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
+  scroll-padding-top: 88px;
 }
 
 body {
@@ -283,10 +287,65 @@ a { color: inherit; text-decoration: none; }
   }
 }
 
-/* text pages */
+/* text pages: minimap on the left, article on the right */
 .doc { padding-block: 64px 160px; }
 
 .doc h1, .doc h2, .doc h3, .doc p { margin: 0; }
+
+.layout {
+  display: grid;
+  grid-template-columns: 260px minmax(0, 680px);
+  gap: 72px;
+}
+
+.minimap {
+  position: sticky;
+  top: calc(var(--header-height) + 40px);
+  align-self: start;
+}
+
+/* the highlight and labels are measured from here */
+.minimap-track { position: relative; }
+
+/* sits behind the labels; main.js moves and sizes it while scrolling */
+.minimap-highlight {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 40%, transparent);
+  pointer-events: none;
+  opacity: 0;
+}
+
+.minimap-list {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* --e is how much an item is emphasized, 0 to 1 */
+.minimap-item { --e: 0; }
+
+.minimap-link {
+  display: block;
+  padding: 6px 14px;
+  color: color-mix(in srgb, var(--text) calc(var(--e) * 100%), var(--muted));
+  font-size: calc(14px + 5px * var(--e));
+  font-weight: calc(500 + 100 * var(--e));
+  letter-spacing: calc(-0.01em - 0.015em * var(--e));
+  line-height: 1.35;
+  white-space: nowrap;
+}
+
+.minimap-link:hover { color: var(--text); }
+
+.doc-content { min-width: 0; }
 
 .intro h1 {
   font-size: clamp(36px, 5vw, 52px);
@@ -327,3 +386,35 @@ a { color: inherit; text-decoration: none; }
 }
 
 .section a:hover { text-decoration-color: currentColor; }
+
+/* no room for a side column on narrow screens, so the minimap turns into
+   a sticky row under the header that scrolls sideways if it overflows */
+@media (max-width: 960px) {
+  html { scroll-padding-top: calc(var(--header-height) + 80px); }
+
+  .doc { padding-block: 0 120px; }
+
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+
+  .minimap {
+    top: var(--header-height);
+    z-index: 40;
+    margin-inline: calc(-1 * var(--gutter));
+    padding: 12px var(--gutter);
+    overflow-x: auto;
+    scrollbar-width: none;
+    background: var(--bg);
+  }
+
+  .minimap::-webkit-scrollbar { display: none; }
+
+  .minimap-track { width: max-content; }
+
+  .minimap-list {
+    flex-direction: row;
+    align-items: center;
+  }
+}
