@@ -94,6 +94,18 @@ a { color: inherit; text-decoration: none; }
   outline-offset: -6px;
 }
 
+/* bottom line, fades in on scroll */
+.rule {
+  position: absolute;
+  top: calc(100% - 1px);
+  right: var(--gutter);
+  left: var(--gutter);
+  height: 1px;
+  background: var(--line);
+  pointer-events: none;
+  opacity: var(--scrolled, 0);
+}
+
 /* tabs */
 .nav {
   display: flex;
