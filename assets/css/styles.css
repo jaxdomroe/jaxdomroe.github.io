@@ -154,6 +154,28 @@ a { color: inherit; text-decoration: none; }
   color: var(--muted);
 }
 
+.home-links {
+  display: flex;
+  gap: 4px;
+}
+
+.home-link {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  color: var(--muted);
+  transition: color 0.2s;
+}
+
+.home-link:hover { color: var(--text); }
+
+.home-link svg {
+  width: 26px;
+  height: 26px;
+  fill: currentColor;
+}
+
 /* socials */
 .socials {
   display: flex;
