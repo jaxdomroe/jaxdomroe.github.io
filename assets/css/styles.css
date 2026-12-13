@@ -145,6 +145,15 @@ a { color: inherit; text-decoration: none; }
   color: var(--muted);
 }
 
+/* 404 */
+.back {
+  font-size: 13px;
+  color: var(--muted);
+  transition: color 0.2s;
+}
+
+.back:hover { color: var(--text); }
+
 /* text pages */
 .doc { padding-block: 64px 160px; }
 
