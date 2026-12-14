@@ -4,6 +4,19 @@
 
   document.getElementById("year").textContent = new Date().getFullYear();
 
+  // start the load animation once fonts are in and the page has painted.
+  // the timeout is a fallback in case a font hangs
+  let started = false;
+  const start = () => {
+    if (started) return;
+    started = true;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      document.documentElement.classList.add("ready");
+    }));
+  };
+  document.fonts.ready.then(start);
+  setTimeout(start, 1500);
+
   // GitHub Pages serves folders as /about/, links say /about
   const here = location.pathname.replace(/\/+$/, "") || "/";
   document.querySelectorAll(".tab").forEach((tab) => {

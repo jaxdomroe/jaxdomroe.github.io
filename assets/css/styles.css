@@ -423,3 +423,49 @@ a { color: inherit; text-decoration: none; }
     align-items: center;
   }
 }
+
+/* page content fades up on load, one piece after another. it waits hidden
+   until main.js adds .ready (fonts loaded), so a slow first visit still sees it.
+   without js nothing animates and everything just shows */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+.js .page > *,
+.js .home-link,
+.js .socials li,
+.js .layout > * {
+  animation: rise 0.9s cubic-bezier(0.16, 1, 0.3, 1) both paused;
+  animation-delay: calc(var(--i, 0) * 90ms);
+}
+
+.js.ready .page > *,
+.js.ready .home-link,
+.js.ready .socials li,
+.js.ready .layout > * { animation-play-state: running; }
+
+.layout > .doc-content { --i: 1; }
+
+/* the icon rows stagger their icons instead of moving as one block */
+.js .page > .home-links,
+.js .page > .socials { animation: none; }
+
+.socials li { --i: 0; }
+.page > :nth-child(2), .socials li:nth-child(2) { --i: 1; }
+.home-link:nth-child(1), .socials li:nth-child(3) { --i: 2; }
+.home-link:nth-child(2), .socials li:nth-child(4) { --i: 3; }
+.home-link:nth-child(3), .socials li:nth-child(5) { --i: 4; }
+.home-link:nth-child(4), .socials li:nth-child(6) { --i: 5; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+
+  *, *::before, *::after {
+    transition-duration: 0.001ms !important;
+    animation-duration: 0.001ms !important;
+    animation-delay: 0s !important;
+  }
+}
