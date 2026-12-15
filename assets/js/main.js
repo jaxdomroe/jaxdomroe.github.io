@@ -32,7 +32,48 @@
   updateRule();
 
   setUpMinimap();
+
+  // contact page: copy the email and say so for a moment
+  document.querySelectorAll(".copy").forEach((button) => {
+    const label = button.textContent;
+    let timer = 0;
+    button.addEventListener("click", async () => {
+      try {
+        await copyText(button.dataset.copy);
+        button.textContent = "Copied To Clipboard";
+      } catch {
+        button.textContent = "Couldn't copy";
+      }
+      clearTimeout(timer);
+      timer = setTimeout(() => { button.textContent = label; }, 2000);
+    });
+  });
 })();
+
+// the clipboard API only works on https and localhost, so anywhere else
+// (like a phone on the local network) it falls back to the older copy command
+async function copyText(text) {
+  if (navigator.clipboard && window.isSecureContext) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return;
+    } catch {}
+  }
+
+  const focused = document.activeElement;
+  const field = document.createElement("textarea");
+  field.value = text;
+  field.readOnly = true;
+  // 16px stops iOS zooming in when it gets selected
+  field.style.cssText = "position: fixed; top: 0; left: 0; opacity: 0; font-size: 16px;";
+  document.body.append(field);
+  field.select();
+  field.setSelectionRange(0, text.length);
+  const copied = document.execCommand("copy");
+  field.remove();
+  focused?.focus();
+  if (!copied) throw new Error("copy failed");
+}
 
 // lists the page's sections in .minimap. the highlight slides from one label
 // to the next as you read through a section, and the labels grow and shrink with it
