@@ -9,7 +9,9 @@
   color-scheme: dark;
 }
 
-@media (max-width: 768px) {
+/* phones get tighter margins. it changes at the same width as the Menu button,
+   so above that the logo and footer never move */
+@media (max-width: 620px) {
   :root { --gutter: 24px; }
 }
 
@@ -111,7 +113,8 @@ a { color: inherit; text-decoration: none; }
 }
 
 .brand:focus-visible,
-.tab:focus-visible {
+.tab:focus-visible,
+.menu-toggle:focus-visible {
   outline-offset: -6px;
 }
 
@@ -306,21 +309,6 @@ a { color: inherit; text-decoration: none; }
 .back:hover { color: var(--text); }
 
 @media (max-width: 720px) {
-  .inner {
-    --link-pad: 9px;
-    --brand-pad: 15px;
-    grid-template-columns: auto minmax(0, 1fr);
-  }
-
-  .nav {
-    justify-self: end;
-    max-width: 100%;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .nav::-webkit-scrollbar { display: none; }
-
   .social {
     width: 56px;
     height: 56px;
@@ -329,6 +317,180 @@ a { color: inherit; text-decoration: none; }
   .social svg {
     width: 26px;
     height: 26px;
+  }
+}
+
+/* main.js adds this button. it only shows once the tabs stop fitting in one row */
+.menu-toggle {
+  display: none;
+  align-items: center;
+  margin: 0 calc(-1 * var(--link-pad)) 0 0;
+  padding: 0 var(--link-pad);
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+  gap: 6px;
+}
+
+/* points down while closed, flips up when open */
+.menu-toggle svg {
+  width: 10px;
+  height: 10px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: rotate 0.2s;
+}
+
+.menu-toggle[aria-expanded="true"] svg { rotate: 180deg; }
+
+/* main.js sets these when the phone menu opens and closes */
+.header {
+  --curve: cubic-bezier(0.4, 0, 0.6, 1);
+  --panel-height: 0px;
+  --panel-duration: 0ms;
+  --panel-delay: 0ms;
+}
+
+/* registered so it can be transitioned */
+@property --rule-menu {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+/* main.js adds this behind the open menu to blur and dim the page.
+   on close the blur itself eases off as it fades, starting with the list's slide up */
+.menu-scrim {
+  position: fixed;
+  z-index: 0;
+  inset: var(--header-height) 0 0;
+  visibility: hidden;
+  opacity: 0;
+  background: rgba(255, 255, 255, 0.2);
+  -webkit-backdrop-filter: blur(0px);
+  backdrop-filter: blur(0px);
+  transition:
+    opacity 400ms var(--curve) 120ms,
+    -webkit-backdrop-filter 400ms var(--curve) 120ms,
+    backdrop-filter 400ms var(--curve) 120ms,
+    visibility 0s linear 520ms;
+}
+
+.header[data-menu="open"] .menu-scrim {
+  visibility: visible;
+  opacity: 1;
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  transition:
+    opacity 320ms var(--curve) 80ms,
+    visibility 320ms step-start 80ms;
+}
+
+/* once the centered tabs would run into the logo, they hide behind the Menu
+   button and slide down under the header, fading in one after another */
+@media (max-width: 620px) {
+  .js .nav {
+    grid-column: 3;
+    justify-self: end;
+  }
+
+  .js .menu-toggle { display: flex; }
+
+  /* without js the tabs stay in a row that scrolls sideways */
+  html:not(.js) .inner { grid-template-columns: auto minmax(0, 1fr); }
+
+  html:not(.js) .nav {
+    justify-self: end;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  html:not(.js) .nav::-webkit-scrollbar { display: none; }
+
+  .js .list {
+    position: absolute;
+    z-index: 2;
+    top: 100%;
+    right: 0;
+    left: 0;
+    flex-direction: column;
+    height: var(--panel-height);
+    padding-inline: var(--gutter);
+    overflow: hidden;
+    background: var(--bg);
+    visibility: hidden;
+    transition: height var(--panel-duration) var(--curve) var(--panel-delay);
+  }
+
+  /* spacing at the top and bottom. padding would stop the list closing all the way */
+  .js .list::before,
+  .js .list::after {
+    content: "";
+    flex: none;
+    height: 8px;
+  }
+
+  .js .list::after { height: 20px; }
+
+  /* taller than the screen, so it scrolls */
+  .js .header[data-menu-tall] .list {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .js .header[data-menu="open"] .list { visibility: visible; }
+
+  /* stays visible until it has finished sliding up */
+  .js .header[data-menu="closing"] .list {
+    pointer-events: none;
+    transition:
+      height var(--panel-duration) var(--curve) var(--panel-delay),
+      visibility 0s linear calc(var(--panel-duration) + var(--panel-delay));
+  }
+
+  .js .tab {
+    flex: 1;
+    padding: 12px 0;
+  }
+
+  /* closing: the tabs all leave at once, later ones slightly quicker */
+  .js .list li {
+    opacity: 0;
+    transform: translateY(-4px);
+    transition-property: opacity, transform;
+    transition-duration: min(160ms + (var(--total) - var(--n)) * 20ms, 240ms);
+    transition-timing-function: ease;
+  }
+
+  /* opening: they cascade downward */
+  .js .header[data-menu="open"] .list li {
+    opacity: 1;
+    transform: none;
+    transition-duration: 320ms;
+    transition-delay: calc(80ms + var(--n) * 20ms);
+  }
+
+  /* the bottom rule rides the bottom edge of the list. an open menu always
+     shows it, and it fades back to the scroll value on the way up */
+  .js .rule {
+    z-index: 3;
+    opacity: max(var(--scrolled, 0), var(--rule-menu, 0));
+    transform: translateY(var(--panel-height));
+    transition:
+      transform var(--panel-duration) var(--curve) var(--panel-delay),
+      --rule-menu var(--panel-duration) var(--curve) var(--panel-delay);
+  }
+
+  .js .header[data-menu="open"] .rule {
+    --rule-menu: 1;
+    transition-duration: var(--panel-duration), 200ms;
+    transition-delay: var(--panel-delay), 0s;
   }
 }
 
@@ -508,4 +670,9 @@ a { color: inherit; text-decoration: none; }
     animation-duration: 0.001ms !important;
     animation-delay: 0s !important;
   }
+
+  .list,
+  .list li,
+  .rule,
+  .menu-scrim { transition-delay: 0s !important; }
 }

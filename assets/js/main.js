@@ -31,6 +31,7 @@
   window.addEventListener("scroll", updateRule, { passive: true });
   updateRule();
 
+  setUpMenu();
   setUpMinimap();
 
   // contact page: copy the email and say so for a moment
@@ -73,6 +74,89 @@ async function copyText(text) {
   field.remove();
   focused?.focus();
   if (!copied) throw new Error("copy failed");
+}
+
+// on phones the tabs don't fit in one row, so they hide behind a Menu button.
+// the CSS decides when the button shows; this opens and closes it
+function setUpMenu() {
+  // the slide takes longer the taller the list is, within these limits
+  const MIN_DURATION = 240;
+  const MAX_DURATION = 480;
+  const CLOSE_DELAY = 120;
+
+  const header = document.querySelector(".header");
+  const nav = header.querySelector(".nav");
+  const list = nav.querySelector(".list");
+  const items = list.querySelectorAll("li");
+
+  list.id = "nav-list";
+  items.forEach((item, i) => {
+    item.style.setProperty("--n", i + 1);
+    item.style.setProperty("--total", items.length);
+  });
+
+  const button = document.createElement("button");
+  button.className = "menu-toggle";
+  button.type = "button";
+  button.setAttribute("aria-controls", list.id);
+  button.setAttribute("aria-expanded", "false");
+  button.innerHTML = '<span>Menu</span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>';
+  const label = button.firstElementChild;
+  nav.prepend(button);
+
+  const scrim = document.createElement("div");
+  scrim.className = "menu-scrim";
+  scrim.setAttribute("aria-hidden", "true");
+  header.append(scrim);
+
+  let open = false;
+  let openWidth = 0;
+
+  const setOpen = (next) => {
+    if (next === open) return;
+    open = next;
+    button.setAttribute("aria-expanded", open);
+    label.textContent = open ? "Close" : "Menu";
+
+    if (open) {
+      // full height, or down to the bottom of the screen and it scrolls
+      const natural = list.scrollHeight;
+      const available = window.innerHeight - header.getBoundingClientRect().bottom;
+      const duration = Math.round(Math.min(MAX_DURATION, Math.max(MIN_DURATION, natural / 2)));
+      header.style.setProperty("--panel-height", `${Math.min(natural, available)}px`);
+      header.style.setProperty("--panel-duration", `${duration}ms`);
+      header.style.setProperty("--panel-delay", "0ms");
+      header.toggleAttribute("data-menu-tall", natural > available);
+      header.dataset.menu = "open";
+      openWidth = window.innerWidth;
+    } else {
+      header.style.setProperty("--panel-height", "0px");
+      header.style.setProperty("--panel-delay", `${CLOSE_DELAY}ms`);
+      header.dataset.menu = "closing";
+    }
+  };
+
+  button.addEventListener("click", () => setOpen(!open));
+  scrim.addEventListener("click", () => setOpen(false));
+
+  // tabbing out of the menu closes it
+  nav.addEventListener("focusout", (event) => {
+    if (event.relatedTarget && !nav.contains(event.relatedTarget)) setOpen(false);
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && open) {
+      setOpen(false);
+      button.focus();
+    }
+  });
+
+  window.addEventListener("scroll", () => setOpen(false), { passive: true });
+
+  // phones fire resize when the address bar hides, so only a width change closes it
+  window.addEventListener("resize", () => {
+    if (open && window.innerWidth !== openWidth) setOpen(false);
+  });
 }
 
 // lists the page's sections in .minimap. the highlight slides from one label
