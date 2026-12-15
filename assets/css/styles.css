@@ -201,6 +201,7 @@ a { color: inherit; text-decoration: none; }
   font-size: 15px;
   letter-spacing: 0.02em;
   color: var(--muted);
+  text-align: center;
 }
 
 /* hangs just below the role without taking space, so the name stays centered */
@@ -317,6 +318,16 @@ a { color: inherit; text-decoration: none; }
   .social svg {
     width: 26px;
     height: 26px;
+  }
+}
+
+/* small phones: the icon row still fits on one line */
+@media (max-width: 420px) {
+  .socials { gap: 8px; }
+
+  .social {
+    width: 48px;
+    height: 48px;
   }
 }
 
